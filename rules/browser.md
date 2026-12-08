@@ -17,13 +17,19 @@
 
 ## Tab groups
 
-Chrome tab groups come from the "OpenCode Tab Grouper" extension, id
-`ehngcifpfkbmaibkofbbbgjlhbmbiffc` (unpacked, at
-`~/.config/opencode/chrome-extension/tab-group`). After opening a task's tabs,
-open one helper tab to group them:
+Chrome tab groups come from the "OpenCode Tab Grouper" extension (unpacked, at
+`~/.config/opencode/chrome-extension/tab-group`). Chrome derives the id from
+that absolute path, so do not assume a literal: read it once per session.
+
+```sh
+EXT_ID="$(cat "$HOME/.config/opencode/chrome-extension/tab-group/.extension-id")"
+```
+
+On this machine it is `ehngcifpfkbmaibkofbbbgjlhbmbiffc`. After opening a task's
+tabs, open one helper tab to group them:
 
 ```
-chrome-extension://ehngcifpfkbmaibkofbbbgjlhbmbiffc/group.html?name=<name>&color=<color>&urls=<json-array>
+chrome-extension://$EXT_ID/group.html?name=<name>&color=<color>&urls=<json-array>
 ```
 
 - `urls` is a JSON array of URL prefixes; every tab whose URL starts with one is
@@ -60,6 +66,10 @@ document.dispatchEvent(new CustomEvent("oc-cursor", {
 - Do this before clicking, typing, or selecting: resolve the target with
   `evaluate_script`, move the cursor, then perform the real CDP action on the
   same element. The overlay is cosmetic; it never replaces the real click.
+- Pick the **visible** target. `querySelector` can return a hidden duplicate at
+  `0,0`; filter candidates to `getBoundingClientRect().width > 0` and, when
+  several match, take the largest (or the one in the expected region) before
+  moving the cursor.
 - Verify the overlay actually exists (`document.getElementById("__oc_cursor")`)
   before relying on it. A tab opened before the extension loaded, or a
   single-page app navigation that never reloaded, will not have the content
@@ -80,7 +90,7 @@ When the task is complete, close its tab group automatically — do not ask, and
 do not leave the tabs open:
 
 ```
-chrome-extension://ehngcifpfkbmaibkofbbbgjlhbmbiffc/close.html?name=<group>
+chrome-extension://$EXT_ID/close.html?name=<group>
 ```
 
 - Closing every tab in a group removes the group itself.
@@ -89,6 +99,23 @@ chrome-extension://ehngcifpfkbmaibkofbbbgjlhbmbiffc/close.html?name=<group>
 - Confirm the result from the helper page ("Closed N tab(s) in “Name”"), then
   give the answer.
 - If the user asked to keep the tabs open, skip this step and say so.
+
+## Updating
+
+The bundle updates itself: a LaunchAgent runs
+`~/.config/opencode/bin/update-chrome-setup.sh` at login and daily at 12:00,
+which copies any newer published version and asks Chrome to reload the
+extension.
+
+- Before the first browser action of a session, check for
+  `~/.config/opencode/chrome-extension/tab-group/.needs-reload`. If it exists,
+  run `reload_extension` for the id from `.extension-id` above, delete the
+  marker, and carry on. An update that ran while Chrome was closed leaves this
+  marker; without the reload the old code keeps running.
+- Never tell the user to update by copying files or clicking Reload by hand.
+  If something looks stale, run
+  `~/.config/opencode/bin/update-chrome-setup.sh --check` and report the
+  installed and published versions.
 
 
 
