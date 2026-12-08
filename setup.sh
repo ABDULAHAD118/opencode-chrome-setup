@@ -22,13 +22,17 @@ NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
 [ "$NODE_MAJOR" -ge 20 ] || die "Node.js 20 or newer is required; found $(node -v)."
 command -v opencode >/dev/null || warn "opencode is not on PATH. Install it first, then re-run."
 
-say "Installing extension and rules into $OC_DIR"
-mkdir -p "$EXT_DIR" "$RULES_DIR" "$STATE_DIR"
+say "Installing extension, rules and updater into $OC_DIR"
+mkdir -p "$EXT_DIR" "$RULES_DIR" "$OC_DIR/bin" "$STATE_DIR"
 cp -R "$HERE/extension/." "$EXT_DIR/"
 cp "$HERE/rules/browser.md" "$RULES_DIR/browser.md"
 chmod 644 "$RULES_DIR/browser.md"
+# Hash of the rules as installed, so update.sh can tell a local edit from ours.
+shasum -a 256 "$RULES_DIR/browser.md" | cut -d' ' -f1 > "$RULES_DIR/.browser.md.sha256"
+install -m 755 "$HERE/update.sh" "$OC_DIR/bin/update-chrome-setup.sh"
 echo "extension -> $EXT_DIR"
 echo "rules     -> $RULES_DIR/browser.md"
+echo "updater   -> $OC_DIR/bin/update-chrome-setup.sh"
 
 say "Installing cdp-share"
 npm i -g cdp-share@latest >/dev/null 2>&1 || die "npm install failed."
@@ -165,6 +169,44 @@ PLISTEOF
 chmod 600 "$PLIST"
 echo "plist -> $PLIST (loads at next login)"
 
+say "Writing LaunchAgent (checks for a newer version every day)"
+UPDATE_PLIST="$HOME/Library/LaunchAgents/ai.opencode-chrome-update.plist"
+cat > "$UPDATE_PLIST" <<PLISTEOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>ai.opencode-chrome-update</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>$OC_DIR/bin/update-chrome-setup.sh</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key><string>$HOME</string>
+    <key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key><integer>12</integer>
+    <key>Minute</key><integer>0</integer>
+  </dict>
+  <key>StandardOutPath</key><string>$STATE_DIR/update.log</string>
+  <key>StandardErrorPath</key><string>$STATE_DIR/update.err.log</string>
+</dict>
+</plist>
+PLISTEOF
+chmod 600 "$UPDATE_PLIST"
+UID_NUM="$(id -u)"
+launchctl bootout "gui/$UID_NUM/ai.opencode-chrome-update" >/dev/null 2>&1 || true
+if launchctl bootstrap "gui/$UID_NUM" "$UPDATE_PLIST" >/dev/null 2>&1; then
+  echo "plist -> $UPDATE_PLIST (loaded)"
+else
+  echo "plist -> $UPDATE_PLIST (loads at next login)"
+fi
+
 cat <<EOF
 
 $(printf '\033[1;32m✓\033[0m') Setup complete.
@@ -179,4 +221,11 @@ Next:
 
 Relay:   cdp-share status
 Logs:    $HOME/.cdp-share/audit.jsonl
+
+Updates install themselves: a LaunchAgent runs
+  $OC_DIR/bin/update-chrome-setup.sh
+at login and every day at 12:00, and reloads the extension in Chrome when a
+newer version is published. Check or force it any time:
+  ~/.config/opencode/bin/update-chrome-setup.sh --check
+  ~/.config/opencode/bin/update-chrome-setup.sh --force
 EOF

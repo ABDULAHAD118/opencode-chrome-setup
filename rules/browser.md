@@ -60,6 +60,10 @@ document.dispatchEvent(new CustomEvent("oc-cursor", {
 - Do this before clicking, typing, or selecting: resolve the target with
   `evaluate_script`, move the cursor, then perform the real CDP action on the
   same element. The overlay is cosmetic; it never replaces the real click.
+- Pick the **visible** target. `querySelector` can return a hidden duplicate at
+  `0,0`; filter candidates to `getBoundingClientRect().width > 0` and, when
+  several match, take the largest (or the one in the expected region) before
+  moving the cursor.
 - Verify the overlay actually exists (`document.getElementById("__oc_cursor")`)
   before relying on it. A tab opened before the extension loaded, or a
   single-page app navigation that never reloaded, will not have the content
@@ -89,6 +93,23 @@ chrome-extension://ehngcifpfkbmaibkofbbbgjlhbmbiffc/close.html?name=<group>
 - Confirm the result from the helper page ("Closed N tab(s) in “Name”"), then
   give the answer.
 - If the user asked to keep the tabs open, skip this step and say so.
+
+## Updating
+
+The bundle updates itself: a LaunchAgent runs
+`~/.config/opencode/bin/update-chrome-setup.sh` at login and daily at 12:00,
+which copies any newer published version and asks Chrome to reload the
+extension.
+
+- Before the first browser action of a session, check for
+  `~/.config/opencode/chrome-extension/tab-group/.needs-reload`. If it exists,
+  run `reload_extension` for id `ehngcifpfkbmaibkofbbbgjlhbmbiffc`, delete the
+  marker, and carry on. An update that ran while Chrome was closed leaves this
+  marker; without the reload the old code keeps running.
+- Never tell the user to update by copying files or clicking Reload by hand.
+  If something looks stale, run
+  `~/.config/opencode/bin/update-chrome-setup.sh --check` and report the
+  installed and published versions.
 
 
 

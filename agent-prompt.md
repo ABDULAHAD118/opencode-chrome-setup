@@ -17,8 +17,14 @@ each one returns:
 4. Group that tab under the name "Setup" with color blue, then close the group by
    opening `close.html?name=Setup&stay=1` and confirm it reports the closed tab
    count.
-5. Report: extension version (expect 1.3.0), current Chrome tabs (names only),
-   whether the cursor overlay verified, and whether the group closed cleanly.
+5. Confirm the updater is installed and current: run
+   `~/.config/opencode/bin/update-chrome-setup.sh --check` and
+   `launchctl print gui/$(id -u)/ai.opencode-chrome-update`. Also check whether
+   `~/.config/opencode/chrome-extension/tab-group/.needs-reload` exists, and if
+   it does, run `reload_extension` and delete it.
+6. Report: extension version (expect 1.4.0), current Chrome tabs (names only),
+   whether the cursor overlay verified, whether the group closed cleanly, and the
+   `installed=/published=` line from the update check.
 
 Do not change any other configuration. If `install_extension` fails with an
 "outside workspace roots" error, tell me the exact message instead of editing
