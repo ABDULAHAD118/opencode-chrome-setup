@@ -73,6 +73,21 @@ DOM overlay injected into each page.
 3. **Load unpacked** → select `~/.config/opencode/chrome-extension/tab-group`
 4. Note the ID; the agent needs it only if you ask it to reload/uninstall
 
+## Updating an existing machine
+
+```sh
+cd opencode-chrome-setup
+git pull
+./setup.sh
+```
+
+The script re-copies the extension and rules and leaves the running relay alone.
+Then reload the extension so Chrome picks up the new code — ask the agent for
+`reload_extension`, or click **Reload** on the card in `chrome://extensions`.
+
+**1.3.0** — the cursor no longer fades out mid-task and re-attaches if the page
+drops it; finished tasks close their own tab group via `close.html`.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -82,6 +97,8 @@ DOM overlay injected into each page.
 | Prompt after reboot | Expected once: a new Chrome process is a new trust boundary |
 | No cursor on a page | Content script only runs on page load; agent must inject the overlay for pages opened before install, or SPA navigations without reload |
 | Cursor never appears on Google sites | `innerHTML` is blocked by Trusted Types — the overlay must be built with `createElement` + `clip-path` |
+| Cursor disappears mid-task | Fixed in extension 1.3.0: the pointer no longer fades and re-attaches itself. Reload the extension (`reload_extension`) after updating |
+| Tabs left open after a task | Agent must call `close.html?name=<group>` when done; closing all tabs in a group removes the group |
 | Extension gone after restart | Chrome's "Disable developer mode extensions" bubble → **Keep** |
 | `EADDRINUSE` in daemon log | Another relay instance already owns the port; normal after a login-time start |
 | Token mismatch | Re-read `~/.cdp-share/9333.json` and update the `--wsEndpoint` argument |

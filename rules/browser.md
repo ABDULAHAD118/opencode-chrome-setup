@@ -67,9 +67,28 @@ document.dispatchEvent(new CustomEvent("oc-cursor", {
   first, then move it. Never assume a dispatched event was heard.
 - Never use `innerHTML` for the overlay: Google properties enforce Trusted
   Types and throw. Build the pointer with `createElement` and a CSS `clip-path`.
+- Never hide the cursor while the task is running: no `action: "hide"`, no
+  timeout, no fade. It stays where the last action landed.
 - The overlay lives in the page, so it disappears on navigation and must be
   moved again on the new page.
 - It does not exist on `chrome://` or `chrome-extension://` pages, and it is not
   an operating-system cursor: it cannot leave the page or point at browser UI.
+
+## Finishing a task
+
+When the task is complete, close its tab group automatically — do not ask, and
+do not leave the tabs open:
+
+```
+chrome-extension://ehngcifpfkbmaibkofbbbgjlhbmbiffc/close.html?name=<group>
+```
+
+- Closing every tab in a group removes the group itself.
+- Only close groups this task created. Never use `?all=1`, and never close a
+  group belonging to other work.
+- Confirm the result from the helper page ("Closed N tab(s) in “Name”"), then
+  give the answer.
+- If the user asked to keep the tabs open, skip this step and say so.
+
 
 
