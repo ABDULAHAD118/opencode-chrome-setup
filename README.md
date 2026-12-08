@@ -73,7 +73,7 @@ DOM overlay injected into each page.
 1. `chrome://extensions`
 2. Enable **Developer mode**
 3. **Load unpacked** → select `~/.config/opencode/chrome-extension/tab-group`
-4. Note the ID; the agent needs it only if you ask it to reload/uninstall
+4. The id is written to `.extension-id` in that folder; the agent reads it there
 
 ## Updating
 
@@ -119,6 +119,7 @@ drops it; finished tasks close their own tab group via `close.html`.
 | Tabs left open after a task | Agent must call `close.html?name=<group>` when done; closing all tabs in a group removes the group |
 | Update never installs | `~/.config/opencode/bin/update-chrome-setup.sh --check`; then `launchctl print gui/$(id -u)/ai.opencode-chrome-update` to see if the job is loaded |
 | Update installed but old behavior persists | Chrome was closed or the reload failed: the `.needs-reload` marker is in the extension folder; agent runs `reload_extension` on its next browser task. Force it with `./update.sh --force` while Chrome is open |
+| `chrome-extension://…` helper URL is blank or "not found" | The id is derived from the install path, so it differs per machine. Read `~/.config/opencode/chrome-extension/tab-group/.extension-id` — never reuse an id from another machine |
 | Extension gone after restart | Chrome's "Disable developer mode extensions" bubble → **Keep** |
 | `EADDRINUSE` in daemon log | Another relay instance already owns the port; normal after a login-time start |
 | Token mismatch | Re-read `~/.cdp-share/9333.json` and update the `--wsEndpoint` argument |

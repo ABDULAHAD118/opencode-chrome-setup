@@ -17,13 +17,19 @@
 
 ## Tab groups
 
-Chrome tab groups come from the "OpenCode Tab Grouper" extension, id
-`ehngcifpfkbmaibkofbbbgjlhbmbiffc` (unpacked, at
-`~/.config/opencode/chrome-extension/tab-group`). After opening a task's tabs,
-open one helper tab to group them:
+Chrome tab groups come from the "OpenCode Tab Grouper" extension (unpacked, at
+`~/.config/opencode/chrome-extension/tab-group`). Chrome derives the id from
+that absolute path, so do not assume a literal: read it once per session.
+
+```sh
+EXT_ID="$(cat "$HOME/.config/opencode/chrome-extension/tab-group/.extension-id")"
+```
+
+On this machine it is `ehngcifpfkbmaibkofbbbgjlhbmbiffc`. After opening a task's
+tabs, open one helper tab to group them:
 
 ```
-chrome-extension://ehngcifpfkbmaibkofbbbgjlhbmbiffc/group.html?name=<name>&color=<color>&urls=<json-array>
+chrome-extension://$EXT_ID/group.html?name=<name>&color=<color>&urls=<json-array>
 ```
 
 - `urls` is a JSON array of URL prefixes; every tab whose URL starts with one is
@@ -84,7 +90,7 @@ When the task is complete, close its tab group automatically — do not ask, and
 do not leave the tabs open:
 
 ```
-chrome-extension://ehngcifpfkbmaibkofbbbgjlhbmbiffc/close.html?name=<group>
+chrome-extension://$EXT_ID/close.html?name=<group>
 ```
 
 - Closing every tab in a group removes the group itself.
@@ -103,7 +109,7 @@ extension.
 
 - Before the first browser action of a session, check for
   `~/.config/opencode/chrome-extension/tab-group/.needs-reload`. If it exists,
-  run `reload_extension` for id `ehngcifpfkbmaibkofbbbgjlhbmbiffc`, delete the
+  run `reload_extension` for the id from `.extension-id` above, delete the
   marker, and carry on. An update that ran while Chrome was closed leaves this
   marker; without the reload the old code keeps running.
 - Never tell the user to update by copying files or clicking Reload by hand.

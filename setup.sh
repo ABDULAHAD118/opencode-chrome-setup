@@ -30,7 +30,14 @@ chmod 644 "$RULES_DIR/browser.md"
 # Hash of the rules as installed, so update.sh can tell a local edit from ours.
 shasum -a 256 "$RULES_DIR/browser.md" | cut -d' ' -f1 > "$RULES_DIR/.browser.md.sha256"
 install -m 755 "$HERE/update.sh" "$OC_DIR/bin/update-chrome-setup.sh"
-echo "extension -> $EXT_DIR"
+# Chrome derives the unpacked id from the absolute path; record it so the rules
+# and the updater never guess.
+python3 - "$EXT_DIR" > "$EXT_DIR/.extension-id" <<'PY'
+import hashlib, sys
+digest = hashlib.sha256(sys.argv[1].encode()).hexdigest()[:32]
+print("".join(chr(ord("a") + int(c, 16)) for c in digest))
+PY
+echo "extension -> $EXT_DIR (id $(cat "$EXT_DIR/.extension-id"))"
 echo "rules     -> $RULES_DIR/browser.md"
 echo "updater   -> $OC_DIR/bin/update-chrome-setup.sh"
 

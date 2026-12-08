@@ -16,7 +16,22 @@ EXT="$BASE/chrome-extension/tab-group"
 RULES="$BASE/rules/browser.md"
 HASH_FILE="$BASE/rules/.browser.md.sha256"
 MARKER="$EXT/.needs-reload"
-DEFAULT_EXT_ID="ehngcifpfkbmaibkofbbbgjlhbmbiffc"
+
+# Chrome derives an unpacked extension's id from its absolute path: the first
+# 32 hex digits of sha256(path), each 0-f mapped to a-p. A different home
+# directory therefore means a different id, so never hardcode it.
+ext_id() {
+  if [ -s "$EXT/.extension-id" ]; then
+    cat "$EXT/.extension-id"
+    return
+  fi
+  python3 - "$EXT" <<'PY'
+import hashlib, sys
+path = sys.argv[1]
+digest = hashlib.sha256(path.encode()).hexdigest()[:32]
+print("".join(chr(ord("a") + int(c, 16)) for c in digest))
+PY
+}
 
 MODE="update"
 case "${1:-}" in
@@ -112,7 +127,7 @@ else
 fi
 
 # The extension is code inside Chrome; copied files only apply after a reload.
-EXT_ID="$(cat "$EXT/.extension-id" 2>/dev/null || echo "$DEFAULT_EXT_ID")"
+EXT_ID="$(ext_id)"
 echo "UPDATED $CUR -> $NEW"
 
 if [ "${OCS_NO_RELOAD:-}" = "1" ]; then
